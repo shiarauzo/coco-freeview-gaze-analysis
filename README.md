@@ -1,12 +1,12 @@
 # COCO-FreeView Gaze Analysis
 
-This project explores human free viewing gaze trajectories in COCO-FreeView photographs. Ten people looked at natural scenes with no search task. The notebooks compare center bias, COCO object masks, Spectral Residual saliency and a V1 style Gabor model across fixation order and eccentricity. They also measure saccade amplitude, direction, fixation duration and return fixations.
+This project explores human free viewing gaze trajectories in COCO-FreeView photographs. Ten people looked at natural scenes with no search task. The notebooks compare center bias, COCO object masks, Spectral Residual saliency and a V1 style Gabor model across fixation order and eccentricity. They also measure saccade amplitude, direction, fixation duration, return fixations and how well people predict each other.
 
 The results are consistent with V1SH and CPD. They are not proof of those accounts.
 
 ## Pipeline
 
-Five executed notebooks read the public COCO-FreeView fixations and the COCO 2017 object annotations.
+Six executed notebooks read the public COCO-FreeView fixations and the COCO 2017 object annotations.
 
 ```mermaid
 flowchart LR
@@ -17,12 +17,14 @@ flowchart LR
     N3["03_saliency_vs_objects_auc.ipynb"]
     N4["04_gaze_trajectories_saccades.ipynb"]
     N5["05_v1_gabor_saliency.ipynb"]
+    N6["06_human_ceiling_intersubject.ipynb"]
     FV --> N1
     AN --> N1
     N1 --> N2
     N2 --> N3
     N3 --> N4
     N3 --> N5
+    N5 --> N6
 ```
 
 | Notebook | File | What it does |
@@ -32,6 +34,7 @@ flowchart LR
 | 3 | `03_saliency_vs_objects_auc.ipynb` | Scores center bias, Spectral Residual saliency and object maps with AUC-Judd and shuffled AUC. |
 | 4 | `04_gaze_trajectories_saccades.ipynb` | Gaze trajectories, saccades, durations and return fixations. |
 | 5 | `05_v1_gabor_saliency.ipynb` | V1 style Gabor and iso orientation suppression ablation on the same 250 images. |
+| 6 | `06_human_ceiling_intersubject.ipynb` | Leave one subject out human ceiling and share of explainable gaze for each map. |
 
 ## Dataset and exploration
 
@@ -151,6 +154,33 @@ Simple feedforward iso orientation suppression with a max readout lowered matche
 
 ![Matched sAUC for V1 style maps versus Spectral Residual, objects and center bias](figures/12_v1_vs_spectral_sauc.png)
 
+## Human ceiling and share of explainable gaze
+
+Notebook 6 asks how well people predict each other on the same 250 images as Notebooks 3 and 5 (35,749 valid fixations >= 1). For each held out subject the other 9 subjects' fixations are blurred into a Gaussian map and scored with matched sAUC. The best bandwidth is 0.03 of the longer image side. Chance is 0.50. The table reports sAUC and % of the human ceiling above chance (0.50) overall, in the center and in the periphery.
+
+| Map | sAUC | Overall | Central | Peripheral |
+| --- | --- | --- | --- | --- |
+| Center (Gaussian) | 0.502 | 1% | -1% | 1% |
+| Objects (COCO masks) | 0.569 | 29% | 36% | 26% |
+| V1 Orientation (max) | 0.603 | 43% | 34% | 43% |
+| Gabor Raw | 0.614 | 48% | 40% | 47% |
+| V1 Orientation + Color (max) | 0.615 | 48% | 38% | 49% |
+| V1 Orientation (sum) | 0.628 | 53% | 42% | 54% |
+| Spectral Residual | 0.636 | 57% | 46% | 56% |
+| Human ceiling (9 subjects predicting the 10th, sigma = 0.03 * max side) | 0.740 [0.732, 0.748] | 100% |  |  |
+
+On all 4,317 images the same leave one subject out measure is 0.742 [0.739, 0.744]. Early fixations (1 to 3) reach 0.787 and late fixations (4 to 15) reach 0.731. Central fixations reach 0.693 and peripheral fixations reach 0.781. A rough asymptotic 1/k estimate with more subjects is about 0.754 so the 9 subject value is a lower bound.
+
+Low level maps explain roughly 50 to 57% of the 9 subject ceiling. Spectral Residual reaches 57% and V1 Orientation (sum) reaches 53%. A large part of what people share is still open.
+
+Objects and bottom up saliency split the other way in the center versus the periphery. Objects reach 36% of the central ceiling and 26% of the peripheral one. Spectral Residual reaches 46% in the center and 56% in the periphery.
+
+People agree more on early fixations (0.787 versus 0.731) and on simpler scenes. Photos with more COCO objects have lower agreement (rank correlation -0.28).
+
+![Matched sAUC ladder of each map against the human ceiling with bandwidth and subject count checks](figures/13_human_ceiling_and_models.png)
+
+![Per subject leave one out sAUC, per photo agreement and high versus low agreement examples](figures/14_intersubject_variability.png)
+
 Other figures in `figures/` cover eccentricity by order, trial and duration stats, the alignment check and object rate by fixation order.
 
 ## How to reproduce
@@ -173,6 +203,8 @@ COCO-FreeView is from Chen et al. (2022) CVPRW. The photographs and object masks
 
 ## Limitations and next steps
 
-Notebook 3 and Notebook 5 use a 250 image sample rather than the full 4,317 images. The object maps are binary COCO masks without background labels. The V1 model in Notebook 5 is a simple feedforward Gabor bank with local iso orientation suppression, not the recurrent V1 circuit of Li (2002). Testing that recurrent model on natural scenes and pop out stimuli is the natural next step.
+Notebooks 3, 5 and 6 use a 250 image sample rather than the full 4,317 images. Notebook 6 does repeat the overall human ceiling on all 4,317 images and the sample matches. The object maps are binary COCO masks without background labels. The V1 model in Notebook 5 is a simple feedforward Gabor bank with local iso orientation suppression, not the recurrent V1 circuit of Li (2002). Testing that recurrent model on natural scenes and pop out stimuli is the natural next step.
+
+The human ceiling with 9 other subjects is a lower bound (rough 1/k fit about 0.754). Percent of ceiling is a ratio so it is less stable when the ceiling is low.
 
 Notebook 4 reports saccade size in screen pixels because the dataset does not give degrees of visual angle. Longer fixations before reversals match a classic IOR timing result but they are not proof of inhibition of return.
