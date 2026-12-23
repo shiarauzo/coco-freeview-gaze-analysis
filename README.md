@@ -1,2 +1,124 @@
-# coco-freeview-gaze-analysis
-Exploratory analysis of human gaze trajectories in natural photographs using COCO-FreeView (V1SH and Central-Peripheral Dichotomy)
+# COCO-FreeView Gaze Analysis
+
+This project explores human free viewing gaze trajectories in COCO-FreeView photographs. Ten people looked at natural scenes with no search task. The notebooks compare center bias, COCO object masks and bottom-up visual saliency across fixation order and eccentricity.
+
+The results are consistent with V1SH and CPD. They are not proof of those accounts.
+
+## Pipeline
+
+Three executed notebooks read the public COCO-FreeView fixations and the COCO 2017 object annotations.
+
+```mermaid
+flowchart LR
+    FV["COCO-FreeView Fixations"]
+    AN["COCO 2017 Annotations"]
+    N1["01_explore_coco_freeview.ipynb"]
+    N2["02_coco_objects_alignment.ipynb"]
+    N3["03_saliency_vs_objects_auc.ipynb"]
+    FV --> N1
+    AN --> N1
+    N1 --> N2
+    N2 --> N3
+```
+
+| Notebook | File | What it does |
+| --- | --- | --- |
+| 1 | `01_explore_coco_freeview.ipynb` | Counts trials, images, subjects and fixations. Maps center bias and how eccentricity grows with fixation order. |
+| 2 | `02_coco_objects_alignment.ipynb` | Puts fixations back on the original COCO photos and tests how often they land on object masks. |
+| 3 | `03_saliency_vs_objects_auc.ipynb` | Scores center bias, Spectral Residual saliency and object maps with AUC-Judd and shuffled AUC. |
+
+## Dataset and exploration
+
+Notebook 1 reads the full COCO-FreeView gaze file.
+
+| Quantity | Value |
+| --- | --- |
+| Trials | 43,048 |
+| Unique images | 4,317 (3,714 train and 603 val) |
+| Subjects | 10 |
+| Total fixations | 665,005 |
+| Fixations excluding initial fixation 0 | 621,957 |
+| Share of fixations >= 1 in the central 1/9th of the 1680x1050 screen | 39.43% |
+| Mean distance from center at fixation 1 | 228.06 px |
+| Mean distance from center at fixation 8 | 330.15 px |
+
+Gaze density peaks at screen center. Mean distance from center grows from 228.06 px at fixation 1 to 330.15 px at fixation 8.
+
+![Fixation density on the 1680x1050 screen for fixations 1 and later](figures/01_fixation_heatmap.png)
+
+## Object alignment
+
+Notebook 2 maps every fixation back onto the original COCO photograph and tests whether it lands inside a COCO segmentation mask. These numbers use all 4,317 images.
+
+| Quantity | Value |
+| --- | --- |
+| Fixations >= 1 inside the real image area | 99.923% |
+| Fixations >= 1 in padding | 0.077% |
+| Inside exact COCO segmentation masks | 50.42% |
+| Area baseline | 32.90% (1.53x) |
+| Center matched shuffled baseline | 40.33% (1.25x) |
+| `person` annotations | 0% |
+
+People look at objects more often than a uniform area baseline (1.53x) and more often than a shuffled baseline that keeps the center bias (1.25x). There are zero `person` annotations in this image set.
+
+Top fixated categories by mask:
+
+| Category | Share of mask fixations |
+| --- | --- |
+| `dining table` | 10.56% |
+| `tv` | 7.64% |
+| `bowl` | 6.51% |
+| `laptop` | 6.41% |
+| `pizza` | 5.41% |
+
+![Share of fixations on COCO objects versus chance plus top categories by mask](figures/05_object_fixations_and_categories.png)
+
+## Saliency versus objects versus center bias
+
+Notebook 3 scores three maps as predictors of fixations on 250 sampled images (35,749 valid fixations >= 1). Values are the mean and 95% CI over images.
+
+| Map | AUC-Judd | sAUC | Central sAUC | Peripheral sAUC |
+| --- | --- | --- | --- | --- |
+| Center bias | 0.769 [0.761, 0.776] | 0.502 [0.492, 0.511] | 0.497 | 0.504 |
+| Saliency (Spectral Residual) | 0.696 [0.685, 0.707] | 0.636 [0.625, 0.647] | 0.589 | 0.657 (+0.069 [0.054, 0.084]) |
+| Objects (blurred mask) | 0.653 [0.641, 0.666] | 0.569 [0.557, 0.581] | 0.570 | 0.574 (+0.004 [-0.013, +0.021]) |
+| Objects (raw mask) | 0.583 [0.573, 0.593] | 0.547 [0.539, 0.555] |  |  |
+| Saliency + Center | 0.793 [0.786, 0.799] | 0.565 [0.556, 0.575] |  |  |
+| Objects + Center | 0.753 [0.744, 0.762] | 0.556 [0.546, 0.566] |  |  |
+
+Early (fixations 1 to 3) versus Late (fixations 4 to 15) matched sAUC:
+
+| Map | Early sAUC | Late sAUC | Difference |
+| --- | --- | --- | --- |
+| Saliency | 0.653 | 0.632 | +0.020 |
+| Objects | 0.586 | 0.566 | +0.020 |
+
+Center bias wins AUC-Judd because people look at the middle of the screen. After a shuffle that removes that bias, Spectral Residual saliency is the strongest map. Its peripheral sAUC is higher than its central sAUC. The object map does not show that split. That pattern is consistent with CPD. The extra value of bottom-up saliency beyond objects is consistent with V1SH.
+
+![Example photographs with Spectral Residual saliency, object masks and center bias](figures/07_saliency_example_maps.png)
+
+![AUC-Judd and sAUC for each map, including early versus late and central versus peripheral splits](figures/08_auc_comparison.png)
+
+Other figures in `figures/` cover eccentricity by order, trial and duration stats, the alignment check and object rate by fixation order.
+
+## How to reproduce
+
+1. Create a Python environment and install the packages in `requirements.txt`.
+2. Download the COCO-FreeView fixation file from the [COCO-FreeView page](https://sites.google.com/view/cocosearch/coco-freeview) and place `COCOFreeView_fixations_trainval.json` in `data/`.
+3. Download the COCO 2017 annotations and place `instances_train2017.json` and `instances_val2017.json` in `data/annotations/`.
+4. Run the notebooks in order from the repository root so the relative paths to `data/` and `figures/` stay valid.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+jupyter notebook
+```
+
+The notebooks in this repository already contain their outputs. The `data/` folder is not committed.
+
+COCO-FreeView is from Chen et al. (2022) CVPRW. The photographs and object masks are from COCO 2017.
+
+## Limitations and next steps
+
+Notebook 3 uses a 250 image sample rather than the full 4,317 images. The object maps are binary COCO masks without background labels. Spectral Residual is a generic image contrast model rather than a V1 orientation model so testing a V1 saliency model is the natural next step.

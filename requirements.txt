@@ -1,0 +1,9 @@
+numpy
+pandas
+scipy
+matplotlib
+jupyter
+pycocotools
+pillow
+requests
+opencv-contrib-python-headless
