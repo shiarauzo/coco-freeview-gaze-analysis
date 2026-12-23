@@ -1,12 +1,12 @@
 # COCO-FreeView Gaze Analysis
 
-This project explores human free viewing gaze trajectories in COCO-FreeView photographs. Ten people looked at natural scenes with no search task. The notebooks compare center bias, COCO object masks and bottom-up visual saliency across fixation order and eccentricity. They also measure saccade amplitude, direction, fixation duration and return fixations.
+This project explores human free viewing gaze trajectories in COCO-FreeView photographs. Ten people looked at natural scenes with no search task. The notebooks compare center bias, COCO object masks, Spectral Residual saliency and a V1 style Gabor model across fixation order and eccentricity. They also measure saccade amplitude, direction, fixation duration and return fixations.
 
 The results are consistent with V1SH and CPD. They are not proof of those accounts.
 
 ## Pipeline
 
-Four executed notebooks read the public COCO-FreeView fixations and the COCO 2017 object annotations.
+Five executed notebooks read the public COCO-FreeView fixations and the COCO 2017 object annotations.
 
 ```mermaid
 flowchart LR
@@ -16,11 +16,13 @@ flowchart LR
     N2["02_coco_objects_alignment.ipynb"]
     N3["03_saliency_vs_objects_auc.ipynb"]
     N4["04_gaze_trajectories_saccades.ipynb"]
+    N5["05_v1_gabor_saliency.ipynb"]
     FV --> N1
     AN --> N1
     N1 --> N2
     N2 --> N3
     N3 --> N4
+    N3 --> N5
 ```
 
 | Notebook | File | What it does |
@@ -29,6 +31,7 @@ flowchart LR
 | 2 | `02_coco_objects_alignment.ipynb` | Puts fixations back on the original COCO photos and tests how often they land on object masks. |
 | 3 | `03_saliency_vs_objects_auc.ipynb` | Scores center bias, Spectral Residual saliency and object maps with AUC-Judd and shuffled AUC. |
 | 4 | `04_gaze_trajectories_saccades.ipynb` | Gaze trajectories, saccades, durations and return fixations. |
+| 5 | `05_v1_gabor_saliency.ipynb` | V1 style Gabor and iso orientation suppression ablation on the same 250 images. |
 
 ## Dataset and exploration
 
@@ -129,6 +132,25 @@ The first jump is shorter than later ones. Later saccades that start in the peri
 
 ![Fixation duration by order, objects and zone, duration versus amplitude and return rates versus baselines](figures/10_duration_and_ior.png)
 
+## V1 style Gabor saliency
+
+Notebook 5 builds a simple V1 style saliency model with Gabor filters and iso orientation suppression. It uses the same 250 sampled images (35,749 valid fixations >= 1) as Notebook 3 and reproduces all Notebook 3 baselines exactly. Values are the mean and 95% CI over the 250 images.
+
+| Map | Matched sAUC | Central | Peripheral | Diff |
+| --- | --- | --- | --- | --- |
+| Center bias | 0.502 [0.492, 0.511] | 0.497 | 0.504 | +0.007 |
+| Objects (blurred) | 0.569 [0.558, 0.581] | 0.570 | 0.574 | +0.004 |
+| Gabor Raw (z scored, max readout, no suppression) | 0.614 [0.603, 0.625] | 0.577 | 0.632 | +0.055 |
+| V1 Orientation (Gabor with local iso orientation suppression, max readout) | 0.603 [0.592, 0.614] | 0.566 | 0.621 | +0.055 |
+| V1 Orientation + Color (opponent R minus G and B minus Y channels, max readout) | 0.615 [0.603, 0.626] | 0.573 | 0.637 | +0.064 |
+| Spectral Residual | 0.636 [0.625, 0.647] | 0.589 | 0.657 | +0.069 |
+
+Simple feedforward iso orientation suppression with a max readout lowered matched sAUC by 0.011 (95% CI -0.014 to -0.008). It was better on only 28% of images. The same drop appeared across surround and eps variants. Adding opponent color channels improved matched sAUC by +0.012 ([+0.008, +0.016], 60% of images). Changing the readout from max to sum with suppression reached 0.628 ([0.617, 0.638], +0.013 above Gabor Raw). All low level maps predict peripheral fixations better than central fixations (+0.055 to +0.069), consistent with CPD, while objects and center bias do not. Testing a recurrent V1 model (Li 2002) on natural scenes and pop out stimuli is the natural next step.
+
+![Example photographs with Gabor Raw, V1 Orientation, V1 Orientation + Color and Spectral Residual maps](figures/11_v1_gabor_example_maps.png)
+
+![Matched sAUC for V1 style maps versus Spectral Residual, objects and center bias](figures/12_v1_vs_spectral_sauc.png)
+
 Other figures in `figures/` cover eccentricity by order, trial and duration stats, the alignment check and object rate by fixation order.
 
 ## How to reproduce
@@ -151,6 +173,6 @@ COCO-FreeView is from Chen et al. (2022) CVPRW. The photographs and object masks
 
 ## Limitations and next steps
 
-Notebook 3 uses a 250 image sample rather than the full 4,317 images. The object maps are binary COCO masks without background labels. Spectral Residual is a generic image contrast model rather than a V1 orientation model so testing a V1 saliency model is the natural next step.
+Notebook 3 and Notebook 5 use a 250 image sample rather than the full 4,317 images. The object maps are binary COCO masks without background labels. The V1 model in Notebook 5 is a simple feedforward Gabor bank with local iso orientation suppression, not the recurrent V1 circuit of Li (2002). Testing that recurrent model on natural scenes and pop out stimuli is the natural next step.
 
 Notebook 4 reports saccade size in screen pixels because the dataset does not give degrees of visual angle. Longer fixations before reversals match a classic IOR timing result but they are not proof of inhibition of return.
