@@ -1,12 +1,12 @@
 # COCO-FreeView Gaze Analysis
 
-This project explores human free viewing gaze trajectories in COCO-FreeView photographs. Ten people looked at natural scenes with no search task. The notebooks compare center bias, COCO object masks and bottom-up visual saliency across fixation order and eccentricity.
+This project explores human free viewing gaze trajectories in COCO-FreeView photographs. Ten people looked at natural scenes with no search task. The notebooks compare center bias, COCO object masks and bottom-up visual saliency across fixation order and eccentricity. They also measure saccade amplitude, direction, fixation duration and return fixations.
 
 The results are consistent with V1SH and CPD. They are not proof of those accounts.
 
 ## Pipeline
 
-Three executed notebooks read the public COCO-FreeView fixations and the COCO 2017 object annotations.
+Four executed notebooks read the public COCO-FreeView fixations and the COCO 2017 object annotations.
 
 ```mermaid
 flowchart LR
@@ -15,10 +15,12 @@ flowchart LR
     N1["01_explore_coco_freeview.ipynb"]
     N2["02_coco_objects_alignment.ipynb"]
     N3["03_saliency_vs_objects_auc.ipynb"]
+    N4["04_gaze_trajectories_saccades.ipynb"]
     FV --> N1
     AN --> N1
     N1 --> N2
     N2 --> N3
+    N3 --> N4
 ```
 
 | Notebook | File | What it does |
@@ -26,6 +28,7 @@ flowchart LR
 | 1 | `01_explore_coco_freeview.ipynb` | Counts trials, images, subjects and fixations. Maps center bias and how eccentricity grows with fixation order. |
 | 2 | `02_coco_objects_alignment.ipynb` | Puts fixations back on the original COCO photos and tests how often they land on object masks. |
 | 3 | `03_saliency_vs_objects_auc.ipynb` | Scores center bias, Spectral Residual saliency and object maps with AUC-Judd and shuffled AUC. |
+| 4 | `04_gaze_trajectories_saccades.ipynb` | Gaze trajectories, saccades, durations and return fixations. |
 
 ## Dataset and exploration
 
@@ -99,6 +102,33 @@ Center bias wins AUC-Judd because people look at the middle of the screen. After
 
 ![AUC-Judd and sAUC for each map, including early versus late and central versus peripheral splits](figures/08_auc_comparison.png)
 
+## Gaze trajectories, saccades, durations and return fixations
+
+Notebook 4 measures how the eyes move between fixations. These numbers use all 43,048 trials, 4,317 images and 10 subjects. The last fixation of each trial is left out of the duration analyses.
+
+| Quantity | Value |
+| --- | --- |
+| Initial saccade 0 to 1 mean amplitude | 224.3 px |
+| Later saccades k >= 1 mean amplitude | 264.1 px (median 212.4 px) |
+| Peripheral start (>= 250 px) versus central start (< 250 px) | 293.4 versus 217.6 px (+75.7 px, 10 of 10 subjects) |
+| Horizontal / vertical / diagonal share | 44.6% / 15.8% / 39.6% (chance 25% / 25% / 50%, 10 of 10 subjects above chance) |
+| Initial saccade left versus right | 24.5% versus 15.6% |
+| Turning angle | U shaped: 30.1% forward (< 45 deg) and 31.4% reversal (> 135 deg) |
+| Mean fixation duration | 254.4 ms |
+| Duration on exact COCO object masks versus background | 258.9 versus 249.8 ms (+8.8 ms order adjusted, 10 of 10 subjects) |
+| Object minus background in center / periphery | +12.2 ms / +7.1 ms |
+| Central versus peripheral duration | Not robust (4 of 10 subjects positive, subject mean -4.0 ms) |
+| Duration versus next saccade amplitude | Weakly positive Spearman rho 0.072 outgoing (no ambient/focal negative correlation) |
+| Return within 60 px | 25.86% versus 15.22% random direction baseline (10 of 10 subjects) |
+| Return within 100 px | 40.73% versus 27.95% random direction baseline (10 of 10 subjects) |
+| Duration before reversal (> 135 deg) versus other saccades | 285.3 versus 245.8 ms (+37.8 ms order and amplitude adjusted, 10 of 10 subjects) |
+
+The first jump is shorter than later ones. Later saccades that start in the periphery are longer than those that start near the center, in all 10 subjects. Directions are more horizontal than chance and the first saccade goes left more than right. Consecutive saccades tend to go forward or reverse rather than turn sideways. Fixations on objects last a little longer than fixations on background, in all 10 subjects and in both the center and the periphery. A central versus peripheral difference in duration does not hold across subjects. Duration and the next jump size are weakly positively related so this dataset does not show the classic ambient versus focal split. Viewers return to earlier places more often than a random direction baseline so there is no spatial sign that returns are suppressed. The fixation right before a reversal is longer, which matches the classic IOR timing result. That delay is also consistent with a second look at something unclear so it is not proof of inhibition of return.
+
+![Saccade amplitude by order, saccade direction, turning angle and amplitude by starting zone](figures/09_saccade_amplitude_and_direction.png)
+
+![Fixation duration by order, objects and zone, duration versus amplitude and return rates versus baselines](figures/10_duration_and_ior.png)
+
 Other figures in `figures/` cover eccentricity by order, trial and duration stats, the alignment check and object rate by fixation order.
 
 ## How to reproduce
@@ -122,3 +152,5 @@ COCO-FreeView is from Chen et al. (2022) CVPRW. The photographs and object masks
 ## Limitations and next steps
 
 Notebook 3 uses a 250 image sample rather than the full 4,317 images. The object maps are binary COCO masks without background labels. Spectral Residual is a generic image contrast model rather than a V1 orientation model so testing a V1 saliency model is the natural next step.
+
+Notebook 4 reports saccade size in screen pixels because the dataset does not give degrees of visual angle. Longer fixations before reversals match a classic IOR timing result but they are not proof of inhibition of return.
